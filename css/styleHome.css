@@ -84,6 +84,15 @@ h2 {
 	padding: 7px 0 0 0;
 }
 
+#tagline {
+	opacity: 1;
+	transition: opacity 0.4s ease-in-out;
+}
+
+#tagline.fading {
+	opacity: 0;
+}
+
 nav {
 	height: 50px;
 	margin-top: 30px;
@@ -133,45 +142,6 @@ nav li a:hover{
 	color: white;
 }
 
-#slideshow {
-    position: relative;
-    height: 400px;
-	margin: 15px 0 2px 0;
-}
-
-#author {
-	float: right;
-	width: 250px;
-	text-align: right;
-}
-
-#author p {
-	font-size: 11.5px;
-	color: #FFF;
-	font-style: italic;
-	font-weight: bold;
-	margin-top: 5px;
-}
-
-#slideshow img {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 8;
-    opacity: 0.0;
-	margin-bottom: 9px;
-	padding: 0 0 20px 0;
-}
-
-#slideshow img.active {
-    z-index: 10;
-    opacity: 1.0;
-}
-
-#slideshow img.last-active {
-    z-index: 9;
-}
-
 #holder_content {
 	position: relative;
 	width: 100%;
@@ -202,8 +172,35 @@ p {
    color: #fff;
    margin: 12px 0 0 0;
    line-height: 1.625;
-   font-size: 15px; 
+   font-size: 15px;
    font-family: Arial, Helvetica, sans-serif;
+}
+
+#content ul.pillars {
+	list-style: none;
+	margin: 18px 0 0 0;
+}
+
+#content ul.pillars li {
+	margin-bottom: 14px;
+}
+
+#content ul.pillars li a {
+	display: block;
+	color: #fff;
+	text-decoration: none;
+	line-height: 1.5;
+	font-size: 14px;
+}
+
+#content ul.pillars li a:hover {
+	text-decoration: underline;
+}
+
+#content ul.pillars li strong {
+	text-transform: uppercase;
+	letter-spacing: 1px;
+	font-size: 13px;
 }
 
 aside {

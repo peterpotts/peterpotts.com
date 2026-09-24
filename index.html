@@ -7,17 +7,9 @@
     <title>Peter Potts Personal Website</title>
     <meta name="description" content="Peter Potts Personal Website">
     <meta name="author" content="Peter Potts">
-    <script type="text/javascript" src="script/jquery-1.2.6.min.js"></script>
-    <script type="text/javascript" src="script/slideshow.js"></script>
-    
     <link rel="stylesheet" href="css/styleHome.css?v=1.0">
-    
-   <!-- Internet Explorer HTML5 enabling script: -->
-    
-    <!--[if IE]
-        <script src="http://html5shiv.googlecode.com/svn/trunk/html5.js"></script>
-      <![endif]-->
-
+    <script type="text/javascript" src="script/wiseWords.js"></script>
+    <script type="text/javascript" src="script/rotateTagline.js"></script>
 </head>
 	
 <body>
@@ -25,7 +17,7 @@
    <header>
       <hgroup>
          <h1>Peter  Potts</h1>
-         <h2>Stand up for what you don't believe in</h2>
+         <h2 id="tagline">Stand up for what you don't believe in</h2>
       </hgroup>
    </header>
       <nav>
@@ -35,50 +27,19 @@
             <li><a href="neurals.html">Neural Networks</a></li>
             <li><a href="arithmetic.html">Exact Arithmetic</a></li>
             <li><a href="scala.html">Scala Talks</a></li>
-            <li><a href="chemistry/organic/index.html">Organic Chemistry</a></li>
-            <li><a href="chemistry/physical/index.html">Physical Chemistry</a></li>
+            <li><a href="chemistry/index.html">Chemistry</a></li>
         </ul>
      </nav>
-     <section id="slideshow">
-     		<img src="images/lakeCanada.jpg" alt="Slideshow Image 1" width="870" height="400" class="active" />
-     		<img src="images/lake1.jpg" alt="Slideshow Image 2" width="870" height="400" />
-    		<img src="images/lake.jpg" alt="Slideshow Image 3" width="870" height="400" />
-            <img src="images/arequipa.jpg" alt="Slideshow Image 4" width="870" height="400" />
-            <img src="images/bangkok.jpg" alt="Slideshow Image 5" width="870" height="400" />
-            <img src="images/cambodia.jpg" alt="Slideshow Image 6" width="870" height="400" />
-            <img src="images/cambodia2.jpg" alt="Slideshow Image 7" width="870" height="400" />
-            <img src="images/canadaOp.jpg" alt="Slideshow Image 8" width="870" height="400" /> 
-            <img src="images/Condor.jpg" alt="Slideshow Image 9" width="870" height="400" /> 
-            <img src="images/dessertOp.jpg" alt="Slideshow Image 10" width="870" height="400" /> 
-            <img src="images/egypt1.jpg" alt="Slideshow Image 11" width="870" height="400" /> 
-            <img src="images/egypt3.jpg" alt="Slideshow Image 12" width="870" height="400" /> 
-            <img src="images/egypt4.jpg" alt="Slideshow Image 13" width="870" height="400" /> 
-            <img src="images/fort.jpg" alt="Slideshow Image 14" width="870" height="400" /> 
-            <img src="images/Huaripampavalley.jpg" alt="Slideshow Image 15" width="870" height="400" />
-            <img src="images/lagunaLchiccocha.jpg" alt="Slideshow Image 16" width="870" height="400" />
-            <img src="images/laos.jpg" alt="Slideshow Image 17" width="870" height="400" />
-            <img src="images/llanganucoValley.jpg" alt="Slideshow Image 18" width="870" height="400" />
-            <img src="images/logHouse.jpg" alt="Slideshow Image 19" width="870" height="400" />
-            <img src="images/modelAirplane.jpg" alt="Slideshow Image 20" width="870" height="400" />
-            <img src="images/nevadoHuascaran.jpg" alt="Slideshow Image 21" width="870" height="400" />
-            <img src="images/norfolk.jpg" alt="Slideshow Image 22" width="870" height="400" />   
-    		<img src="images/southAfrica1.jpg" alt="Slideshow Image 23" width="870" height="400" />
-            <img src="images/southAfrica2.jpg" alt="Slideshow Image 24" width="870" height="400" />
-            <img src="images/southAfrica3.jpg" alt="Slideshow Image 25" width="870" height="400" />
-            <img src="images/southAfrica4.jpg" alt="Slideshow Image 26" width="870" height="400" />
-            <img src="images/southAfrica5.jpg" alt="Slideshow Image 27" width="870" height="400" /> 
-            <img src="images/tajMahl.jpg" alt="Slideshow Image 28" width="870" height="400" />
-            <img src="images/thailand.jpg" alt="Slideshow Image 29" width="870" height="400" />
-            <img src="images/udaipur.jpg" alt="Slideshow Image 30" width="870" height="400" />
-            <img src="images/varanessi.jpg" alt="Slideshow Image 31" width="870" height="400" />
-     </section>
-     <section id="author">
-            <p>Designed by Maria del Pilar Potts</p>
-     </section>
      <section id="holder_content">
        <div id="content">
         <h3>Hello!</h3>
-        <p>Thank you for visiting my website. It is great to share <br />with you a small piece of my world. Enjoy it!</p>
+        <p>I'm Peter Potts. This site collects the ideas I've spent real time on: a PhD in exact real arithmetic, an MSc in the theory of neural networks, a lifelong skepticism of religion, and a chemistry background pointed at one big question &mdash; how life got started in the first place.</p>
+        <ul class="pillars">
+           <li><a href="atheism.html"><strong>Atheism</strong> &mdash; why I don't believe, and why indoctrination is the real obstacle to clear thinking.</a></li>
+           <li><a href="neurals.html"><strong>Neural Networks</strong> &mdash; my Master's work on how much a neural network can actually remember.</a></li>
+           <li><a href="arithmetic.html"><strong>Exact Arithmetic</strong> &mdash; my PhD: representing real numbers with infinite precision using Mobius transformations.</a></li>
+           <li><a href="chemistry/index.html"><strong>Chemistry</strong> &mdash; organic and physical chemistry, in service of a bigger question: the origin of life.</a></li>
+        </ul>
        </div>
        <aside>
         <h4>Get in touch?</h4>
@@ -86,13 +47,9 @@
               <li><a href="mailto:peter.potts@gmail.com" target="_blank"><img src="images/email_42.png" width="25" height="25" alt="envelope"></a></li>
               <li><a href="https://www.facebook.com/peter.potts.94?ref=tn_tnmn" target="_blank" ><img src="images/facebook_42.png" width="25" height="25" alt="Facebook logo"></a></li>
               <li><a href="http://www.linkedin.com/in/peterpotts" target="_blank" ><img src="images/linkedin.png" width="25" height="25" alt="Linkead logo"></a></li>
-              <li><a href="https://plus.google.com/" target="_blank"><img src="images/googleplus_42.png" width="25" height="25" alt="google logo"></a></li>
            </ul>
        </aside>
        </section>
      </div>
-
-  <!-- JavaScript Includes -->
-  <script src="script/script.js"></script>
 </body>
 </html>

@@ -35,6 +35,30 @@ body {
     color: blue;
 }
 
+.book-tabs {
+    display: flex;
+    margin-bottom: 15px;
+    border-bottom: 2px solid #ccc;
+}
+
+.book-tab {
+    flex: 1;
+    text-align: center;
+    padding: 10px;
+    cursor: pointer;
+    font-weight: bold;
+    background-color: #e0e0e0;
+}
+
+.book-tab.active {
+    background-color: #fff;
+    border-bottom: 3px solid #007bff;
+}
+
+.book-tab:hover {
+    color: #007bff;
+}
+
 .main-content {
     flex: 1;
     padding: 20px;
