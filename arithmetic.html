@@ -58,6 +58,34 @@
                <p>With Abbas Edalat. Introduces a feasible, incremental framework for exact real arithmetic based on linear fractional transformations with same-signed integer coefficients, including algorithms for basic arithmetic and elementary functions.</p>
             </li>
          </ul>
+         <h3>Python Notebooks</h3>
+         <p>A Python implementation of the Indiana tutorial and the thesis, explored in eight notebooks with plots. Read them in order: each ends by raising the question the next one answers.</p>
+         <ul>
+            <li><a href="arithmetic/01_seeing_mobius_transformations.html">01 &mdash; Seeing Mobius transformations</a>
+               <p>The real line as a circle, matrices as maps of the circle, the sign and digit matrices that tile it, and a real number as a funnel of nested intervals.</p>
+            </li>
+            <li><a href="arithmetic/02_exact_floating_point.html">02 &mdash; Exact floating point: numbers as streams of matrices</a>
+               <p>The absorb-and-emit engine drawn and run, pi from Ramanujan's series at 14 digits per matrix, and arithmetic checked against Python's decimal module.</p>
+            </li>
+            <li><a href="arithmetic/03_tensors_and_expression_trees.html">03 &mdash; Tensors and expression trees</a>
+               <p>Tensor surfaces for the four arithmetic operations, why a tensor can or cannot emit a digit yet, which argument to absorb from, and the infinite expression tree for log.</p>
+            </li>
+            <li><a href="arithmetic/04_a_gallery_of_expression_trees.html">04 &mdash; A gallery of expression trees</a>
+               <p>The expression tree of every function in the library: arithmetic, exp, log, tan, arctan, sqrt (a single tensor feeding its output back into itself), sin, cos, pi and e.</p>
+            </li>
+            <li><a href="arithmetic/05_the_expression_tree_machine.html">05 &mdash; The expression-tree machine and its strategies</a>
+               <p>The paper's reduction rules and the thesis's digit exchange policy as an explicit machine, three strategies for scheduling it (FAIR, OVERLAP, EDGE) set in motion, how many tensors are active per digit, their cost, and the law of big numbers measured.</p>
+            </li>
+            <li><a href="arithmetic/06_when_trees_deadlock.html">06 &mdash; When trees deadlock</a>
+               <p>What goes wrong, observed: where each strategy stops producing digits on the log chain, the wall at x = 5.92, how a greedy rule can starve an argument, the thesis's Example 52, and a deadlock seen from the inside.</p>
+            </li>
+            <li><a href="arithmetic/07_the_deadlock_condition.html">07 &mdash; The thesis's deadlock condition</a>
+               <p>Why: the exact conditions of section 11.4 of the thesis, implemented and checked against its worked examples, and compared with what the machine did in notebook 06.</p>
+            </li>
+            <li><a href="arithmetic/08_elementary_functions_in_practice.html">08 &mdash; Elementary functions in practice, and speed</a>
+               <p>The remedy (range reduction), accuracy of log, sqrt, exp, sin, cos, tan and arctan against 90-digit references and floats, why streaming digits is quadratic, a divide-and-conquer path for pi, and square root by feedback.</p>
+            </li>
+         </ul>
       </section>
       <div id="push"></div>
   </div>
