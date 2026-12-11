@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+#
+# Keeps the Namecheap DNS records for peterpotts.com pointing at the public IP address of the home connection.
+# Run it from the Mac while it is on the home network. See README.md, "The DNS record", for what it does and why.
+#
+# The Namecheap dynamic DNS password is NOT stored in this file, because this project is pushed to GitHub. Put the
+# password, and nothing else, in the file named below and make it readable only by you:
+#
+#     chmod 600 ~/.namecheap-ddns-password
+#
+# This is not published to the website: it is not in .deploy-filter.
+
+domain=peterpotts.com
+password_file="${HOME}/.namecheap-ddns-password"
+
+if [[ ! -r ${password_file} ]]
+then
+  echo "Cannot read the Namecheap dynamic DNS password from ${password_file}" >&2
+  exit 1
+fi
+password=$(<"${password_file}")
+
+last_ip_file="${HOME}/.last_ip"
+current_ip=$(curl -s https://api.ipify.org)
+local_ip=$(ifconfig | awk '/inet / {print $2}' | grep '^192\.168\.14\.')
+
+if [[ -z ${local_ip} ]]
+then
+  echo "At work"
+else
+  echo "At home"
+
+  if [[ ! -f ${last_ip_file} ]]
+  then
+    echo "0.0.0.0" > ${last_ip_file}
+  fi
+
+  last_ip=$(cat $last_ip_file)
+
+  if [[ "${current_ip}" != "${last_ip}" ]]
+  then
+    echo "IP has changed."
+
+    for host in www @
+    do
+      curl -G \
+        --data-urlencode "host=${host}" \
+        --data-urlencode "domain=${domain}" \
+        --data-urlencode "password=${password}" \
+        --data-urlencode "ip=${current_ip}" \
+        "https://dynamicdns.park-your-domain.com/update"
+    done
+
+    echo "${current_ip}" > ${last_ip_file}
+  else
+    echo "IP has not changed."
+  fi
+fi
