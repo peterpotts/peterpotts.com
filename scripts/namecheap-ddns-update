@@ -1,17 +1,54 @@
 #!/usr/bin/env bash
 #
 # Keeps the Namecheap DNS records for peterpotts.com pointing at the public IP address of the home connection.
-# Run it from the Mac while it is on the home network. See README.md, "The DNS record", for what it does and why.
+# See README.md, "The DNS record", for what it does and why.
 #
-# The Namecheap dynamic DNS password is NOT stored in this file, because this project is pushed to GitHub. Put the
-# password, and nothing else, in the file named below and make it readable only by you:
+#   scripts/namecheap-ddns-update            update the records if the home IP has changed (run it at home)
+#   scripts/namecheap-ddns-update --check    only compare the real public IP with what DNS says; changes nothing
 #
-#     chmod 600 ~/.namecheap-ddns-password
+# The Namecheap dynamic DNS password is NOT stored in this file, because this project is pushed to GitHub. It is read
+# from ~/.namecheap-ddns-password, a file that holds the password and nothing else (chmod 600).
 #
-# This is not published to the website: it is not in .deploy-filter.
+# This is not published to the website: scripts/ is not in .deploy-filter.
 
 domain=peterpotts.com
 password_file="${HOME}/.namecheap-ddns-password"
+last_ip_file="${HOME}/.last_ip"
+
+public_ip() {
+  curl -s --fail --max-time 10 https://api.ipify.org
+}
+
+valid_ip() {
+  [[ $1 =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]
+}
+
+at_home() {
+  ifconfig | awk '/inet / {print $2}' | grep -q '^192\.168\.14\.'
+}
+
+if [[ ${1:-} == "--check" ]]
+then
+  current_ip=$(public_ip || true)
+  dns_ip=$(dig +short "${domain}" A 2>/dev/null | tail -1 || true)
+  echo "public IP of this connection: ${current_ip:-could not be read}"
+  echo "${domain} according to DNS:    ${dns_ip:-could not be read}"
+  at_home || echo "(this Mac is not on the home network, so the first line is not the home connection's IP)"
+  if valid_ip "${current_ip}" && [[ ${current_ip} == "${dns_ip}" ]]
+  then
+    echo "They match."
+    exit 0
+  fi
+  echo "They differ, or one could not be read. From the home network, run this script without --check."
+  exit 1
+fi
+
+if ! at_home
+then
+  echo "At work"
+  exit 0
+fi
+echo "At home"
 
 if [[ ! -r ${password_file} ]]
 then
@@ -20,39 +57,51 @@ then
 fi
 password=$(<"${password_file}")
 
-last_ip_file="${HOME}/.last_ip"
-current_ip=$(curl -s https://api.ipify.org)
-local_ip=$(ifconfig | awk '/inet / {print $2}' | grep '^192\.168\.14\.')
-
-if [[ -z ${local_ip} ]]
+current_ip=$(public_ip || true)
+if ! valid_ip "${current_ip}"
 then
-  echo "At work"
-else
-  echo "At home"
-
-  if [[ ! -f ${last_ip_file} ]]
-  then
-    echo "0.0.0.0" > ${last_ip_file}
-  fi
-
-  last_ip=$(cat $last_ip_file)
-
-  if [[ "${current_ip}" != "${last_ip}" ]]
-  then
-    echo "IP has changed."
-
-    for host in www @
-    do
-      curl -G \
-        --data-urlencode "host=${host}" \
-        --data-urlencode "domain=${domain}" \
-        --data-urlencode "password=${password}" \
-        --data-urlencode "ip=${current_ip}" \
-        "https://dynamicdns.park-your-domain.com/update"
-    done
-
-    echo "${current_ip}" > ${last_ip_file}
-  else
-    echo "IP has not changed."
-  fi
+  echo "Could not find the public IP address (got '${current_ip}'). Not touching DNS." >&2
+  exit 1
 fi
+
+if [[ ! -f ${last_ip_file} ]]
+then
+  echo "0.0.0.0" > "${last_ip_file}"
+fi
+last_ip=$(cat "${last_ip_file}")
+
+if [[ "${current_ip}" == "${last_ip}" ]]
+then
+  echo "IP has not changed."
+  exit 0
+fi
+
+echo "IP has changed."
+failed=0
+for host in www @
+do
+  if ! reply=$(curl -sS --fail --max-time 20 -G \
+      --data-urlencode "host=${host}" \
+      --data-urlencode "domain=${domain}" \
+      --data-urlencode "password=${password}" \
+      --data-urlencode "ip=${current_ip}" \
+      "https://dynamicdns.park-your-domain.com/update")
+  then
+    echo "The update of '${host}' failed (no usable reply from Namecheap)." >&2
+    failed=1
+    continue
+  fi
+  echo "${host}: ${reply}"
+  if grep -q -E '<ErrCount>[1-9]' <<< "${reply}"
+  then
+    echo "Namecheap reported an error for '${host}'." >&2
+    failed=1
+  fi
+done
+
+if (( failed ))
+then
+  echo "Not recording the new IP, so the next run will try again." >&2
+  exit 1
+fi
+echo "${current_ip}" > "${last_ip_file}"

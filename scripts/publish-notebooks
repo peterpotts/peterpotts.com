@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+#
+# Exports the Jupyter notebooks of the mobius project to HTML pages and installs them in arithmetic/.
+#
+#   scripts/publish-notebooks             export, install, and check arithmetic.html lists every page
+#   scripts/publish-notebooks --dry-run   export, then show what would change; installs nothing
+#
+# It takes about two minutes (every notebook is executed). Afterwards publish the site with scripts/deploy --publish.
+# Environment: MOBIUS (default ~/Documents/Projects/mobius) and ARITHMETIC_DIR (default arithmetic/ in this project).
+#
+# This script is not published to the website: scripts/ is not in .deploy-filter.
+
+set -euo pipefail
+
+project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+mobius="${MOBIUS:-${HOME}/Documents/Projects/mobius}"
+target="${ARITHMETIC_DIR:-${project_root}/arithmetic}"
+python="${mobius}/venv/bin/python"
+
+dry_run=0
+case "${1:-}" in
+  "") ;;
+  --dry-run) dry_run=1 ;;
+  -h|--help) sed -n '2,10p' "${BASH_SOURCE[0]}"; exit 0 ;;
+  *) echo "Unknown option: $1 (use --dry-run, or no option)" >&2; exit 2 ;;
+esac
+
+if [[ ! -x ${python} || ! -f ${mobius}/scripts/export_site_pages.py ]]
+then
+  echo "Cannot find the mobius project's virtual environment or export script under ${mobius}." >&2
+  exit 1
+fi
+
+staging="$(mktemp -d)"
+cleanup() { [[ -n ${staging} && -d ${staging} ]] && rm -r "${staging}"; }
+trap cleanup EXIT
+
+echo "Exporting the notebooks (about two minutes) ..."
+"${python}" "${mobius}/scripts/export_site_pages.py" --notebooks "${mobius}/notebooks" --output "${staging}"
+pages=$(find "${staging}" -name '*.html' | wc -l | tr -d ' ')
+if [[ ${pages} -eq 0 ]]
+then
+  echo "The export produced no pages; leaving ${target} alone." >&2
+  exit 1
+fi
+
+mkdir -p "${target}"
+if (( dry_run ))
+then
+  echo
+  echo "DRY RUN: what installing the ${pages} pages would change in ${target} (nothing is changed)."
+  echo "  '>f' = the page would be replaced, '*deleting' = a page would be removed."
+  rsync -ani --delete "${staging}/" "${target}/" | grep -v '^\.d' || true
+  source_of_pages="${staging}"
+else
+  rsync -a --delete "${staging}/" "${target}/"
+  echo "Installed ${pages} pages in ${target}"
+  source_of_pages="${target}"
+fi
+
+echo
+echo "Checking that arithmetic.html lists exactly these pages:"
+problems=0
+for page in "${source_of_pages}"/*.html
+do
+  name="$(basename "${page}")"
+  if ! grep -q "arithmetic/${name}" "${project_root}/arithmetic.html"
+  then
+    echo "  NOT LISTED in arithmetic.html: ${name}  (add an entry, see README.md, \"Listing it on the Exact Arithmetic page\")"
+    problems=1
+  fi
+done
+for link in $(grep -o 'arithmetic/[A-Za-z0-9_.-]*\.html' "${project_root}/arithmetic.html" | sort -u)
+do
+  if [[ ! -f ${source_of_pages}/$(basename "${link}") ]]
+  then
+    echo "  LISTED but there is no such page any more: ${link}  (remove its entry from arithmetic.html)"
+    problems=1
+  fi
+done
+(( problems )) || echo "  all ${pages} pages are listed, and every listed page exists"
+echo
+echo "Next: scripts/deploy        (preview), then scripts/deploy --publish"

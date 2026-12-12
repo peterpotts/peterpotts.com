@@ -5,13 +5,14 @@
 #   scripts/deploy              preview only: lists what would be copied or deleted, changes nothing
 #   scripts/deploy --publish    do it
 #
-# Before running it, mount the share: Finder > Go > Connect to Server > smb://DiskStation.local, choose "web".
-# See README.md, "Deployment". This script is not published to the website: scripts/ is not in .deploy-filter.
+# If the share is not mounted it is mounted first (scripts/mount-web). See README.md, "Deployment".
+# This script is not published to the website: scripts/ is not in .deploy-filter.
 #
 # Safety:
-#   - it refuses to run unless the share is mounted and really holds the site, and this folder really is the site;
-#   - it never uses --delete-excluded, so files on the server that are not on the whitelist are left alone;
-#   - it stops by itself if a run would delete more than MAXIMUM_DELETIONS files (a sign that something is wrong).
+#   - it refuses to run unless the share really holds the site, and this folder really is the site;
+#   - it never uses --delete-excluded, so files on the server that are not on the whitelist are left alone
+#     (scripts/clean-server removes those, deliberately);
+#   - it stops by itself if a run would delete more than maximum_deletions files (a sign that something is wrong).
 
 set -euo pipefail
 
@@ -33,10 +34,19 @@ then
   exit 1
 fi
 
-if ! mount | grep -q " on ${share} " || [[ ! -f ${share}/index.html ]]
+share_is_ready() {
+  [[ -f ${share}/index.html ]] && { [[ ${share} != /Volumes/* ]] || mount | grep -q " on ${share} "; }
+}
+
+if ! share_is_ready && [[ ${share} == "/Volumes/web" ]]
+then
+  "${project_root}/scripts/mount-web" || true
+fi
+
+if ! share_is_ready
 then
   echo "Refusing to run: ${share} is not mounted, or does not hold the site." >&2
-  echo "Mount it: Finder > Go > Connect to Server > smb://DiskStation.local, then choose \"web\"." >&2
+  echo "Mount it with scripts/mount-web (or Finder > Go > Connect to Server > smb://DiskStation.local, choose \"web\")." >&2
   exit 1
 fi
 
