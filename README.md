@@ -21,9 +21,8 @@ git push origin main ──▶ GitHub repository ──▶ Netlify (builds and s
 ```
 
 The live site is hosted on **Netlify**, which deploys this repository whenever `main` is pushed: there is no build step.
-Verified on 11 December 2026: the live page serves the `js/` folder from that day's push. The domain is registered at
-Namecheap, which also runs its DNS (nameservers `dns1.registrar-servers.com` and `dns2.registrar-servers.com`); the
-domain's record points at Netlify. Netlify provides HTTPS.
+The domain is registered at Namecheap, which also runs its DNS (nameservers `dns1.registrar-servers.com` and
+`dns2.registrar-servers.com`); the domain's record points at Netlify. Netlify provides HTTPS.
 
 ```
 git add -A && git commit -m "…" && git push origin main
