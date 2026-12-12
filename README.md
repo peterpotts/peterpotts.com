@@ -53,24 +53,28 @@ from anywhere; each one finds the project by its own location, and each refuses 
 | `scripts/mount-web` | Mounts the NAS share as `/Volumes/web` (`deploy` calls it for you when needed) |
 | `scripts/publish-notebooks` | Runs the `mobius` notebooks and installs them as HTML pages in `arithmetic/` (`--dry-run` to preview) |
 | `scripts/clean-server` | Removes everything on the server that is not on the whitelist, after backing it up (`--run` to do it) |
-| `scripts/namecheap-ddns-update` | Updates the DNS record if the home IP changed (`--check` only compares). Aliases `ddns-update` and `ddns-check` are in `~/.zshrc` |
 
 ## Deployment
 
 ### How the site reaches the internet
 
 ```
-this folder ──rsync over SMB──▶ "web" share on the Synology NAS ──web server on the NAS──▶ peterpotts.com
- (on the Mac)                    (DiskStation, at home)                                     DNS: Namecheap → home IP
+this folder ──rsync over SMB──▶ "web" share on the Synology NAS ──tunnel──▶ peterpotts.com
+ (on the Mac)                    (DiskStation, at home)                       DNS: not the home IP (see below)
 ```
 
-- **Files:** the project folder is copied with `rsync` to the `web` share of the Synology NAS (`DiskStation`). The Mac
-  mounts it as `/Volumes/web`. Nothing is built or uploaded through GitHub: the GitHub repository is only a backup and
-  version history of the sources. Pushing to it does not change the live site.
-- **Serving:** the NAS serves that share as the site. *(Not recorded anywhere I could find: which web server package it
-  is, and how the router forwards ports 80/443 to the NAS. See "Not recorded".)*
-- **Name:** the domain is registered at Namecheap. It points at the home internet connection's public IP address, which
-  changes from time to time, so it must be kept up to date (see "The DNS record").
+- **Files:** `scripts/deploy` copies the project folder with `rsync` to the `web` share of the Synology NAS
+  (`DiskStation`). The Mac mounts it as `/Volumes/web`. That share is the web folder. Nothing is built or uploaded through
+  GitHub: the GitHub repository is only a backup and version history of the sources, and pushing to it does not change
+  the live site.
+- **Git on the NAS plays no part.** The NAS keeps git repositories in `/var/services/homes/git` (reached with
+  `ssh git@diskstation -p 8022`). On 11 December 2026 its `web` repository had not had a commit since January 2020 and had
+  no hooks, and `www` was an empty folder; neither publishes anything. (Both may since have been deleted.)
+- **Serving:** the NAS's web folder reaches the internet through a **tunnel**. *(Which tunnel or package, and how it is
+  configured, is not recorded: see "Not recorded".)*
+- **Name:** the domain is registered at Namecheap. On 11 December 2026 `peterpotts.com` resolved to `99.83.231.61`, not to
+  the home connection's public IP (`135.180.131.18`), which is what you would expect behind a tunnel or CDN. So the home IP
+  does not need to be kept in DNS (see "The DNS record").
 
 ### Publishing a change
 
@@ -132,7 +136,7 @@ SMB share puts on read-only files, deletes them with a deletion limit, and verif
 
 | Removed | Files | Why |
 |---|---|---|
-| `.git/` | 34 | a January 2020 clone of an old repository in the web root, left from an earlier way of deploying; if the web server served hidden folders it could have exposed the site's history |
+| `.git/` | 34 | a clone, last updated in January 2020, of the NAS repository `web` (the site's history up to 2020); nothing pulls into it and it is not how the site is published; in a web root it could expose the history if hidden folders were served. It was removed, restored by mistake, then removed again |
 | `reeds/` | 225 | a personal archive that no page links to (still in this folder) |
 | `images/` photos | 33 | travel photos from an earlier design that no page uses (still in this folder); only the three icons remain |
 | `README.md` | 1 | an old copy that an earlier sync had published |
@@ -144,48 +148,24 @@ nothing is missed.
 
 ### The DNS record
 
-Namecheap has to know the home IP address, which changes from time to time. `scripts/namecheap-ddns-update` keeps the
-record current. It started as a copy of `~/gist/namecheap-ddns-update` (since removed from `gist`) and differs from it by:
-the password is read from `~/.namecheap-ddns-password` instead of being written in the script (this project is pushed to
-GitHub); it checks the IP address is valid and that Namecheap's reply reports no error, and records `~/.last_ip` only on
-success (the original recorded it regardless, so a failed update was never retried); the unused `host=www` is gone; and
-there is a `--check` mode.
+The domain is registered at Namecheap. On 11 December 2026 `peterpotts.com` resolved to `99.83.231.61`, not to the home
+connection's public IP, so the home IP does not need to be kept in DNS and **nothing here updates DNS**.
 
-```
-scripts/namecheap-ddns-update --check   # compares the real public IP with what DNS says; changes nothing (alias: ddns-check)
-scripts/namecheap-ddns-update           # updates the record if the home IP changed (alias: ddns-update)
-```
-
-What it does: reads the password file; asks `https://api.ipify.org` for the public IP; checks that the Mac is on the home
-network (an address in `192.168.14.x`; otherwise it prints `At work` and stops, because away from home the public IP
-would point the site at the wrong place); compares with `~/.last_ip`; if different, calls
-`https://dynamicdns.park-your-domain.com/update` for the hosts `www` and `@` (the bare domain) with the new IP. Run as
-often as you like: an unchanged IP costs one request. To force a retry: `echo 0.0.0.0 > ~/.last_ip`.
-
-**The password file** `~/.namecheap-ddns-password` holds the Namecheap dynamic DNS password and nothing else, mode 600, in
-the home folder outside every repository. It exists on this Mac (created 11 December 2026). On another machine create it
-by hand: `printf '%s\n' '<password>' > ~/.namecheap-ddns-password && chmod 600 ~/.namecheap-ddns-password`.
-
-**Status.** Nothing runs it. The automatic call in `~/.zshrc` is commented out (the aliases above are there instead),
-there is no cron job or launch agent, and `~/.last_ip` was last written on 20 June. The site was reachable on 11 December
-2026, so either the home IP has not changed or something else (router, NAS) keeps the record current. If nothing does, a
-change of home IP takes the site offline until the record is updated. Options: uncomment `ddns-update` in `~/.zshrc` (runs
-whenever a terminal opens at home), a `launchd` job (only while the Mac is awake and home), or better something always on
-at home: the NAS's Task Scheduler, or the NAS's or router's built-in dynamic DNS.
-
-**Security.** The old password was written in the original script, which was committed to the `gist` repository on a
-**work GitHub Enterprise server**, so it is in that history. Anyone with it can point `peterpotts.com` anywhere. Treat it as
-exposed: set a new dynamic DNS password at Namecheap (domain → *Advanced DNS* → *Dynamic DNS*, as far as I know) and put it
-in `~/.namecheap-ddns-password`. Deleting the old file does not remove it from history; changing the password does. Never
-put the password in this project.
+There used to be a dynamic DNS script, `scripts/namecheap-ddns-update`, which wrote the home IP into Namecheap. It was deleted
+on 11 December 2026 (with its `ddns-update` and `ddns-check` aliases) because DNS no longer points at the home IP. It is in
+git history if it is ever needed (the commit before its removal). **Its password was once written in the old copy in the
+personal `gist` repository on a work GitHub Enterprise server, so it is in that history.** Anyone with it can point
+`peterpotts.com` at any address while Namecheap's dynamic DNS is enabled: set a new password, or switch dynamic DNS off, at
+Namecheap (*Advanced DNS*, as far as I know), and delete `~/.namecheap-ddns-password` and `~/.last_ip` from the Mac.
 
 ### Not recorded (fill these in)
 
 These live on the NAS, the router and at Namecheap, and are not written down anywhere on the Mac:
 
-- which web server serves the share (Synology Web Station with Apache or nginx?) and which folder it serves;
-- the router's port forwarding (80/443 to the NAS) and the NAS's firewall rules;
-- where the HTTPS certificate comes from and how it renews (for example Let's Encrypt on the NAS);
+- **the tunnel:** what it is (a package on the NAS, or a service such as Cloudflare), how it is configured, and which
+  folder of the NAS it serves (presumably the `web` share);
+- which Namecheap DNS records are in use, and who answers for `99.83.231.61`;
+- where the HTTPS certificate comes from and how it renews;
 - how the NAS itself is backed up.
 
 ## Publishing the Python notebooks
