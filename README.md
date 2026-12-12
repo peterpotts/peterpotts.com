@@ -1,5 +1,7 @@
 # peterpotts.com
 
+[![Netlify Status](https://api.netlify.com/api/v1/badges/57394d11-6322-404f-973a-b743e4e9bebc/deploy-status)](https://app.netlify.com/projects/transcendent-cranachan-ff9410/deploys)
+
 Peter Potts' personal website — plain HTML, CSS, and vanilla JavaScript, no build step or framework.
 
 ## Running locally
@@ -21,6 +23,8 @@ git push origin main ──▶ GitHub repository ──▶ Netlify (builds and s
 ```
 
 The live site is hosted on **Netlify**, which deploys this repository whenever `main` is pushed: there is no build step.
+The Netlify project is `transcendent-cranachan-ff9410`; manage it, and see its deploys, at
+[app.netlify.com/projects/transcendent-cranachan-ff9410](https://app.netlify.com/projects/transcendent-cranachan-ff9410/overview).
 The domain is registered at Namecheap, which also runs its DNS (nameservers `dns1.registrar-servers.com` and
 `dns2.registrar-servers.com`); the domain's record points at Netlify. Netlify provides HTTPS.
 
