@@ -5,10 +5,8 @@
 #   scripts/publish-notebooks             export, install, and check arithmetic.html lists every page
 #   scripts/publish-notebooks --dry-run   export, then show what would change; installs nothing
 #
-# It takes about two minutes (every notebook is executed). Afterwards publish the site with scripts/deploy --publish.
+# It takes about two minutes (every notebook is executed). Afterwards commit and push to publish the site.
 # Environment: MOBIUS (default ~/Documents/Projects/mobius) and ARITHMETIC_DIR (default arithmetic/ in this project).
-#
-# This script is not published to the website: scripts/ is not in .deploy-filter.
 
 set -euo pipefail
 
@@ -80,4 +78,4 @@ do
 done
 (( problems )) || echo "  all ${pages} pages are listed, and every listed page exists"
 echo
-echo "Next: scripts/deploy        (preview), then scripts/deploy --publish"
+echo "Next: review with git status, then commit and push to publish."
