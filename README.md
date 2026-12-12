@@ -97,6 +97,11 @@ The script is a wrapper around one command, which you can run by hand from this 
 
 ### What is published: `.deploy-filter`
 
+**The rule: `/Volumes/web` holds only what is safe to show the public.** Everything on the share is served to the
+internet, so nothing private goes there: no passwords or keys, no drafts, no personal files. The whitelist below is what
+enforces this. A whitelist rule publishes everything it matches (a new `.html` file in the project root goes live on the
+next publish), so **read the preview of `scripts/deploy` and check every new file in it before running `--publish`.**
+
 The file is a **whitelist**. Rules are read top to bottom, the first match wins, and the last rule (`- *`) excludes
 everything not listed, so a stray file dropped into this folder is never published by accident. It publishes:
 
