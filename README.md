@@ -36,8 +36,6 @@ git add -A && git commit -m "…" && git push origin main
 serves the folder its site settings name (*Site configuration → Build & deploy* in the Netlify dashboard); if that is the
 repository root, every file in the repository can be fetched from the site.
 
-The NAS plays no part in the site. There is no dynamic DNS: the home IP address is not in DNS.
-
 ## Structure
 
 - `index.html` — homepage, styled by `css/styleHome.css`
@@ -52,8 +50,7 @@ The NAS plays no part in the site. There is no dynamic DNS: the home IP address 
   project's notebooks: edit them there and re-export, not here (see "Publishing the Python notebooks")
 - `js/wiseWords.js` — the shared list of quotes that the homepage's rotating tagline cycles
   through (`js/rotateTagline.js`)
-- `images/` — site images. Only `email_42.png`, `facebook_42.png` and `linkedin.png` are used by a page; the old travel
-  photos in the same folder are not referenced by anything
+- `images/` — the icons the pages use: `email_42.png`, `facebook_42.png` and `linkedin.png`
 - `reeds/` — a detached archive, not linked from any page; kept in the repository and public, not private
 - `scripts/publish-notebooks` — exports the notebooks into `arithmetic/` (see "Publishing the Python notebooks")
 
