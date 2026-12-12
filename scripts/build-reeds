@@ -1,0 +1,457 @@
+#!/usr/bin/env python3
+"""Builds the "Old Reedonians of 1984" pages from a WhatsApp chat export.
+
+Input (replace these when there is a new export):
+    reeds/chat.txt     the exported chat, as plain text
+    reeds/media/       the photos and videos that came with the export
+
+Run it with Python that has Pillow, for example the mobius project's virtual environment:
+
+    ~/Documents/Projects/mobius/venv/bin/python scripts/build-reeds
+
+Output (generated: do not edit these by hand, change this script or css/styleReeds.css instead):
+    reeds/index.html      what the section is, with the numbers
+    reeds/chat.html       the whole chat by day, with a search box
+    reeds/gallery.html    every photo and video, with a full-screen viewer (arrow keys, swipe, Escape)
+    reeds/media/thumbs/   a small copy of every photo, so the pages load quickly
+
+Every page carries <meta name="robots" content="noindex">, which asks search engines not to list it.
+
+Phone numbers, whether they stand in for a name or appear in a message, are shown with all but their last two digits
+hidden. The raw export in reeds/chat.txt is not changed.
+"""
+
+from __future__ import annotations
+
+import datetime
+import html
+import re
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+
+try:
+    from PIL import Image, ImageOps
+except ImportError:
+    raise SystemExit(
+        "This needs Pillow, to make thumbnails. Run it with the mobius project's Python:\n"
+        "  ~/Documents/Projects/mobius/venv/bin/python scripts/build-reeds"
+    )
+
+project_root = Path(__file__).resolve().parent.parent
+reeds_directory = project_root / "reeds"
+chat_file = reeds_directory / "chat.txt"
+media_directory = reeds_directory / "media"
+thumbnail_directory = media_directory / "thumbs"
+
+SECTION_TITLE = "Old Reedonians of 1984"
+THUMBNAIL_WIDTH = 480
+THUMBNAIL_QUALITY = 78
+PHOTO_SUFFIXES = {".jpg", ".jpeg", ".webp", ".png"}
+VIDEO_SUFFIXES = {".mp4", ".mov"}
+
+DIRECTION_MARKS = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+MESSAGE_START = re.compile(
+    r"^\u200e?\[(\d{1,2})/(\d{1,2})/(\d{2}), (\d{1,2}):(\d{2}):(\d{2})[\s\u202f]([AP]M)\] ", re.MULTILINE
+)
+ATTACHMENT = re.compile(r"<attached: ([^>]+)>")
+EDITED_MARKER = "<This message was edited>"
+NOTICE = re.compile(r"\bomitted\b|This message was deleted|You deleted this message", re.IGNORECASE)
+PHONE_NUMBER = re.compile(r"\+\d[\d\s\-().]{8,}\d")
+LINK = re.compile(r"https?://[^\s<]+")
+
+NAVIGATION = [
+    ("Home", "../index.html"),
+    ("Atheism", "../atheism.html"),
+    ("Neural Networks", "../neurals.html"),
+    ("Exact Arithmetic", "../arithmetic.html"),
+    ("Scala Talks", "../scala.html"),
+    ("Chemistry", "../chemistry/index.html"),
+    ("Old Reedonians", "index.html"),
+]
+
+
+@dataclass
+class Message:
+    moment: datetime.datetime
+    sender: str
+    text: str
+    is_system: bool
+    is_notice: bool
+    is_edited: bool
+
+
+@dataclass
+class MediaItem:
+    filename: str
+    is_video: bool
+    sender: str
+    moment: datetime.datetime
+
+
+def mask_phone_numbers(text: str) -> str:
+    def mask(match: re.Match[str]) -> str:
+        number = match.group(0)
+        digits_to_hide = sum(character.isdigit() for character in number) - 2
+        hidden = 0
+        masked = []
+        for character in number:
+            if character.isdigit() and hidden < digits_to_hide:
+                masked.append("•")
+                hidden += 1
+            else:
+                masked.append(character)
+        return "".join(masked)
+
+    return PHONE_NUMBER.sub(mask, text)
+
+
+def parse_chat(text: str) -> list[Message]:
+    starts = list(MESSAGE_START.finditer(text))
+    messages = []
+    for index, start in enumerate(starts):
+        end = starts[index + 1].start() if index + 1 < len(starts) else len(text)
+        month, day, year, hour, minute, second, meridiem = start.groups()
+        hour_of_day = int(hour) % 12 + (12 if meridiem == "PM" else 0)
+        moment = datetime.datetime(2000 + int(year), int(month), int(day), hour_of_day, int(minute), int(second))
+        raw = text[start.end():end].rstrip("\n")
+        sender, separator, content = raw.partition(": ")
+        if not separator or "\n" in sender:
+            sender, content = "", raw
+        starts_with_mark = content.startswith("\u200e")
+        content = DIRECTION_MARKS.sub("", content)
+        is_edited = EDITED_MARKER in content
+        content = mask_phone_numbers(content.replace(EDITED_MARKER, "").strip())
+        has_attachment = ATTACHMENT.search(content) is not None
+        is_notice = NOTICE.search(content) is not None
+        is_system = starts_with_mark and not has_attachment and not is_notice
+        sender = "" if is_system else mask_phone_numbers(DIRECTION_MARKS.sub("", sender).strip())
+        messages.append(Message(moment, sender, content, is_system, is_notice, is_edited))
+    return messages
+
+
+def collect_media(messages: list[Message]) -> list[MediaItem]:
+    items = []
+    for message in messages:
+        for match in ATTACHMENT.finditer(message.text):
+            filename = match.group(1)
+            suffix = Path(filename).suffix.lower()
+            if suffix in PHOTO_SUFFIXES or suffix in VIDEO_SUFFIXES:
+                items.append(MediaItem(filename, suffix in VIDEO_SUFFIXES, message.sender, message.moment))
+    return items
+
+
+def thumbnail_name(filename: str) -> str:
+    return f"{Path(filename).stem}.jpg"
+
+
+def make_thumbnails(items: list[MediaItem]) -> int:
+    thumbnail_directory.mkdir(parents=True, exist_ok=True)
+    created = 0
+    for item in items:
+        if item.is_video:
+            continue
+        source = media_directory / item.filename
+        target = thumbnail_directory / thumbnail_name(item.filename)
+        if target.exists() and target.stat().st_mtime >= source.stat().st_mtime:
+            continue
+        with Image.open(source) as original:
+            picture = ImageOps.exif_transpose(original).convert("RGB")
+        height = max(1, round(picture.height * THUMBNAIL_WIDTH / picture.width))
+        if picture.width > THUMBNAIL_WIDTH:
+            picture = picture.resize((THUMBNAIL_WIDTH, height), Image.LANCZOS)
+        picture.save(target, "JPEG", quality=THUMBNAIL_QUALITY, optimize=True)
+        created += 1
+    return created
+
+
+def day_label(moment: datetime.datetime) -> str:
+    return f"{moment:%A} {moment.day} {moment:%B %Y}"
+
+
+def short_date(moment: datetime.datetime) -> str:
+    return f"{moment.day} {moment:%b %Y}"
+
+
+def clock_time(moment: datetime.datetime) -> str:
+    return f"{moment.hour % 12 or 12}:{moment.minute:02d} {'PM' if moment.hour >= 12 else 'AM'}"
+
+
+def render_text(text: str) -> str:
+    pieces = []
+    position = 0
+    for match in LINK.finditer(text):
+        url = match.group(0)
+        trailing = ""
+        while url and url[-1] in ".,;:!?)'\"":
+            trailing = url[-1] + trailing
+            url = url[:-1]
+        pieces.append(html.escape(text[position:match.start()]))
+        escaped_url = html.escape(url)
+        pieces.append(f'<a href="{escaped_url}" target="_blank" rel="noopener">{escaped_url}</a>')
+        pieces.append(html.escape(trailing))
+        position = match.end()
+    pieces.append(html.escape(text[position:]))
+    body = "".join(pieces).strip().replace("\n", "<br>\n")
+    return f"<p>{body}</p>" if body else ""
+
+
+def render_attachment(filename: str) -> str:
+    suffix = Path(filename).suffix.lower()
+    escaped = html.escape(filename)
+    if not (media_directory / filename).is_file():
+        return f'<p class="missing">({escaped} is missing)</p>'
+    if suffix in PHOTO_SUFFIXES:
+        thumbnail = html.escape(thumbnail_name(filename))
+        return (
+            f'<a class="photo" href="media/{escaped}" target="_blank">'
+            f'<img src="media/thumbs/{thumbnail}" loading="lazy" alt="Photo"></a>'
+        )
+    if suffix in VIDEO_SUFFIXES:
+        return f'<video controls preload="none" playsinline src="media/{escaped}"></video>'
+    return f'<p><a href="media/{escaped}" target="_blank">{escaped}</a></p>'
+
+
+def render_content(text: str) -> str:
+    parts = []
+    position = 0
+    for match in ATTACHMENT.finditer(text):
+        parts.append(render_text(text[position:match.start()]))
+        parts.append(render_attachment(match.group(1)))
+        position = match.end()
+    parts.append(render_text(text[position:]))
+    return "".join(parts)
+
+
+def sender_hue(sender: str) -> int:
+    return sum(ord(character) * (index + 1) for index, character in enumerate(sender)) % 360
+
+
+def render_message(message: Message) -> str:
+    time = clock_time(message.moment)
+    if message.is_system:
+        text = html.escape(message.text)
+        return f'<div class="message system"><p>{text} <span class="time">{time}</span></p></div>\n'
+    classes = "message notice" if message.is_notice else "message"
+    edited = ' <span class="edited">(edited)</span>' if message.is_edited else ""
+    name = html.escape(message.sender)
+    return (
+        f'<div class="{classes}">'
+        f'<span class="time">{time}{edited}</span>'
+        f'<span class="name" style="--hue: {sender_hue(message.sender)}">{name}</span>'
+        f"{render_content(message.text)}</div>\n"
+    )
+
+
+def page(title: str, description: str, content: str, script: str = "") -> str:
+    navigation = "\n".join(
+        f'            <li><a href="{link}">{html.escape(label)}</a></li>' for label, link in NAVIGATION
+    )
+    return f"""<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>{html.escape(title)} - Peter Potts</title>
+    <meta name="description" content="{html.escape(description)}">
+    <meta name="author" content="Peter Potts">
+    <meta name="robots" content="noindex">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+    <link rel="stylesheet" href="../css/stylePages.css?v=1.0">
+    <link rel="stylesheet" href="../css/styleReeds.css?v=1.0">
+</head>
+
+<body>
+   <div id="container">
+      <header>
+         <hgroup>
+            <h1>Peter  Potts</h1>
+            <h2>Stand up for what you don't believe in</h2>
+         </hgroup>
+      </header>
+      <nav>
+         <ul>
+{navigation}
+         </ul>
+      </nav>
+      <section id="content" class="reeds">
+{content}
+      </section>
+      <div id="push"></div>
+  </div>
+{script}</body>
+</html>
+"""
+
+
+def section_links(current: str) -> str:
+    entries = [("index.html", "About"), ("chat.html", "The chat"), ("gallery.html", "Photos and videos")]
+    rendered = [
+        f"<strong>{label}</strong>" if link == current else f'<a href="{link}">{label}</a>' for link, label in entries
+    ]
+    return '<p class="section-links">' + " &middot; ".join(rendered) + "</p>"
+
+
+CHAT_SCRIPT = """<script>
+const filterInput = document.getElementById('filter');
+const filterCount = document.getElementById('filter-count');
+const messages = Array.from(document.querySelectorAll('.message'));
+const days = Array.from(document.querySelectorAll('.day'));
+filterInput.addEventListener('input', () => {
+  const query = filterInput.value.trim().toLowerCase();
+  let shown = 0;
+  for (const message of messages) {
+    const matches = !query || message.textContent.toLowerCase().includes(query);
+    message.hidden = !matches;
+    if (matches) shown++;
+  }
+  for (const day of days) day.hidden = !day.querySelector('.message:not([hidden])');
+  filterCount.textContent = query ? shown + ' matching messages' : '';
+});
+</script>
+"""
+
+GALLERY_SCRIPT = """<script>
+const tiles = Array.from(document.querySelectorAll('.tile'));
+const viewer = document.getElementById('viewer');
+const stage = document.getElementById('viewer-stage');
+const caption = document.getElementById('viewer-caption');
+let current = 0;
+function show(index) {
+  current = (index + tiles.length) % tiles.length;
+  const tile = tiles[current];
+  stage.replaceChildren();
+  let element;
+  if (tile.dataset.kind === 'video') {
+    element = document.createElement('video');
+    element.controls = true;
+    element.autoplay = true;
+    element.playsInline = true;
+  } else {
+    element = document.createElement('img');
+    element.alt = tile.dataset.caption;
+  }
+  element.src = tile.href;
+  stage.append(element);
+  caption.textContent = tile.dataset.caption + ' (' + (current + 1) + ' of ' + tiles.length + ')';
+  viewer.hidden = false;
+}
+function close() {
+  viewer.hidden = true;
+  stage.replaceChildren();
+}
+tiles.forEach((tile, index) => tile.addEventListener('click', event => {
+  event.preventDefault();
+  show(index);
+}));
+document.getElementById('viewer-next').addEventListener('click', () => show(current + 1));
+document.getElementById('viewer-previous').addEventListener('click', () => show(current - 1));
+document.getElementById('viewer-close').addEventListener('click', close);
+document.addEventListener('keydown', event => {
+  if (viewer.hidden) return;
+  if (event.key === 'ArrowRight') show(current + 1);
+  else if (event.key === 'ArrowLeft') show(current - 1);
+  else if (event.key === 'Escape') close();
+});
+let touchStart = null;
+viewer.addEventListener('touchstart', event => { touchStart = event.changedTouches[0].clientX; }, {passive: true});
+viewer.addEventListener('touchend', event => {
+  if (touchStart === null) return;
+  const distance = event.changedTouches[0].clientX - touchStart;
+  touchStart = null;
+  if (Math.abs(distance) > 50) show(current + (distance < 0 ? 1 : -1));
+});
+</script>
+"""
+
+
+def build_chat_page(messages: list[Message]) -> str:
+    days: list[str] = []
+    current_day = None
+    for message in messages:
+        message_day = message.moment.date()
+        if message_day != current_day:
+            if current_day is not None:
+                days.append("</div>\n")
+            days.append(f'<div class="day" id="{message_day.isoformat()}"><h4>{day_label(message.moment)}</h4>\n')
+            current_day = message_day
+        days.append(render_message(message))
+    days.append("</div>\n")
+    content = (
+        f"<h3>{SECTION_TITLE}</h3>\n{section_links('chat.html')}\n"
+        '<input type="search" id="filter" placeholder="Search the chat" aria-label="Search the chat">\n'
+        '<p id="filter-count"></p>\n' + "".join(days)
+    )
+    return page("The chat", f"{SECTION_TITLE}: the WhatsApp group chat", content, CHAT_SCRIPT)
+
+
+def build_gallery_page(items: list[MediaItem]) -> str:
+    tiles = []
+    for item in items:
+        filename = html.escape(item.filename)
+        who = f"{item.sender}, " if item.sender else ""
+        caption = html.escape(f"{who}{short_date(item.moment)}", quote=True)
+        if item.is_video:
+            tiles.append(
+                f'<a class="tile video" href="media/{filename}" data-kind="video" data-caption="{caption}">'
+                f'<span>&#9654;</span></a>'
+            )
+        else:
+            thumbnail = html.escape(thumbnail_name(item.filename))
+            tiles.append(
+                f'<a class="tile" href="media/{filename}" data-kind="photo" data-caption="{caption}">'
+                f'<img src="media/thumbs/{thumbnail}" loading="lazy" alt="Photo"></a>'
+            )
+    photos = sum(not item.is_video for item in items)
+    content = (
+        f"<h3>{SECTION_TITLE}</h3>\n{section_links('gallery.html')}\n"
+        f"<p>{photos} photos and {len(items) - photos} videos, oldest first. "
+        "Click one to open it; use the arrow keys or swipe to move on, Escape to close.</p>\n"
+        '<div class="grid">\n' + "\n".join(tiles) + "\n</div>\n"
+        '<div id="viewer" hidden>\n'
+        '  <button id="viewer-close" aria-label="Close">&times;</button>\n'
+        '  <button id="viewer-previous" aria-label="Previous">&#8249;</button>\n'
+        '  <div id="viewer-stage"></div>\n'
+        '  <button id="viewer-next" aria-label="Next">&#8250;</button>\n'
+        '  <p id="viewer-caption"></p>\n'
+        "</div>"
+    )
+    return page("Photos and videos", f"{SECTION_TITLE}: photos and videos from the group", content, GALLERY_SCRIPT)
+
+
+def build_index_page(messages: list[Message], items: list[MediaItem]) -> str:
+    people = Counter(message.sender for message in messages if message.sender)
+    photos = sum(not item.is_video for item in items)
+    first, last = messages[0].moment, messages[-1].moment
+    content = (
+        f"<h3>{SECTION_TITLE}</h3>\n{section_links('index.html')}\n"
+        "<p>The WhatsApp group of the boys who left Reed's School in 1984, from the day it started on "
+        f"{day_label(first)} to {day_label(last)}.</p>\n"
+        f'<p class="figures">{len(messages):,} messages from {len(people)} people, {photos} photos and '
+        f"{len(items) - photos} videos.</p>\n"
+        '<p><a href="chat.html">Read the chat</a> or <a href="gallery.html">look at the photos and videos</a>.</p>\n'
+    )
+    return page("About", f"{SECTION_TITLE}: the school friends' WhatsApp group", content)
+
+
+def main() -> None:
+    if not chat_file.is_file() or not media_directory.is_dir():
+        raise SystemExit(f"Expected {chat_file} and the folder {media_directory}.")
+    messages = parse_chat(chat_file.read_text(encoding="utf-8"))
+    if not messages:
+        raise SystemExit("No messages found: is chat.txt a WhatsApp export?")
+    items = collect_media(messages)
+    missing = [item.filename for item in items if not (media_directory / item.filename).is_file()]
+    created = make_thumbnails([item for item in items if item.filename not in missing])
+    (reeds_directory / "chat.html").write_text(build_chat_page(messages), encoding="utf-8")
+    (reeds_directory / "gallery.html").write_text(build_gallery_page(items), encoding="utf-8")
+    (reeds_directory / "index.html").write_text(build_index_page(messages, items), encoding="utf-8")
+    print(f"{len(messages)} messages, {len(items)} photos and videos, {created} new thumbnails")
+    if missing:
+        print(f"WARNING: {len(missing)} files named in the chat are not in {media_directory}: {missing[:3]} ...")
+
+
+main()

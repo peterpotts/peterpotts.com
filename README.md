@@ -51,8 +51,12 @@ repository root, every file in the repository can be fetched from the site.
 - `js/wiseWords.js` — the shared list of quotes that the homepage's rotating tagline cycles
   through (`js/rotateTagline.js`)
 - `images/` — the icons the pages use: `email_42.png`, `facebook_42.png` and `linkedin.png`
-- `reeds/` — a detached archive, not linked from any page; kept in the repository and public, not private
+- `reeds/` — Old Reedonians of 1984: the school year's WhatsApp group, as a chat page and a photo and video gallery,
+  linked from the navigation. `chat.txt` and `media/` are the WhatsApp export; `index.html`, `chat.html`, `gallery.html`
+  and `media/thumbs/` are **generated** by `scripts/build-reeds` (see "Updating Old Reedonians")
 - `scripts/publish-notebooks` — exports the notebooks into `arithmetic/` (see "Publishing the Python notebooks")
+- `scripts/build-reeds` — builds the pages of `reeds/` from the WhatsApp export
+- `css/styleReeds.css` — the style of the `reeds/` pages, on top of `css/stylePages.css`
 
 ## Notes
 
@@ -114,3 +118,21 @@ Things to know: the equations are typeset by MathJax, loaded from a CDN, so the 
 maths. Each page embeds its figures, so a page is 0.5–1.3 MB. `export_site_pages.py` in `mobius` does the work: it executes
 each notebook, keeps text, figures and Markdown, converts it with nbconvert, sets the title and adds the slim bar linking
 back to the site and to the previous and next notebook.
+
+## Updating Old Reedonians
+
+The `reeds/` pages are built from a WhatsApp export. To refresh them with a newer export:
+
+1. In WhatsApp open the group, choose *Export chat → Attach media*, and unzip it.
+2. Put the text file at `reeds/chat.txt` and the photos and videos in `reeds/media/`.
+3. Build the pages (the script needs Pillow, which the `mobius` project's virtual environment has):
+
+   ```
+   ~/Documents/Projects/mobius/venv/bin/python scripts/build-reeds
+   ```
+
+It writes `reeds/index.html`, `reeds/chat.html` and `reeds/gallery.html`, plus a small thumbnail of each photo in
+`reeds/media/thumbs/`, so the pages load quickly and open the full-size photo on a click. The chat is grouped by day and has
+a search box; the gallery has a full-screen viewer (arrow keys, swipe, Escape). Phone numbers are shown with all but their last
+two digits hidden; `chat.txt` itself is not changed. The pages carry `noindex`, which asks search engines not to list them. Do not edit the generated files: change `scripts/build-reeds` or
+`css/styleReeds.css` and build again. Then commit and push.
