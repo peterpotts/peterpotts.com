@@ -60,13 +60,13 @@
             </li>
          </ul>
          <h3>Python Notebooks</h3>
-         <p>A Python implementation of the Indiana tutorial and the thesis, explored in eight notebooks with plots. Read them in order: each ends by raising the question the next one answers.</p>
+         <p>A Python implementation of the Indiana tutorial and the thesis, explored in fourteen notebooks with plots. The first eight build and test the library; the last six derive its functions from continued fractions and series, and prove that each chain converges. Read them in order: each ends by raising the question the next one answers.</p>
          <ul>
             <li><a href="arithmetic/01_seeing_mobius_transformations.html">01 &mdash; Seeing Mobius transformations</a>
                <p>The real line as a circle, matrices as maps of the circle, the sign and digit matrices that tile it, and a real number as a funnel of nested intervals.</p>
             </li>
             <li><a href="arithmetic/02_exact_floating_point.html">02 &mdash; Exact floating point: numbers as streams of matrices</a>
-               <p>The absorb-and-emit engine drawn and run, pi from Ramanujan's series at 14 digits per matrix, and arithmetic checked against Python's decimal module.</p>
+               <p>The absorb-and-emit engine drawn and run, pi from the Chudnovsky series at 14 digits per matrix, and arithmetic checked against Python's decimal module.</p>
             </li>
             <li><a href="arithmetic/03_tensors_and_expression_trees.html">03 &mdash; Tensors and expression trees</a>
                <p>Tensor surfaces for the four arithmetic operations, why a tensor can or cannot emit a digit yet, which argument to absorb from, and the infinite expression tree for log.</p>
@@ -85,6 +85,24 @@
             </li>
             <li><a href="arithmetic/08_elementary_functions_in_practice.html">08 &mdash; Elementary functions in practice, and speed</a>
                <p>The remedy (range reduction), accuracy of log, sqrt, exp, sin, cos, tan and arctan against 90-digit references and floats, why streaming digits is quadratic, a divide-and-conquer path for pi, and square root by feedback.</p>
+            </li>
+            <li><a href="arithmetic/09_deriving_the_tangent_tensors.html">09 &mdash; Deriving the tangent tensors</a>
+               <p>Lambert's continued fraction for tan turned, step by step, into the chain of tensors the library uses, each level written as a tensor function, with a convergence proof by nested intervals and Birkhoff's contraction theorem.</p>
+            </li>
+            <li><a href="arithmetic/10_deriving_the_logarithm_tensors.html">10 &mdash; Deriving the logarithm tensors</a>
+               <p>Stieltjes' fraction for log with two levels paired per tensor. The convergence is geometric at the exact rate tanh<sup>2</sup>(ln x / 4), which explains why the argument is reduced first.</p>
+            </li>
+            <li><a href="arithmetic/11_deriving_the_exponential_tensors.html">11 &mdash; Deriving the exponential tensors</a>
+               <p>Lambert's fraction for tanh in the ratio variable: no special first tensor, super-geometric convergence on the whole closed interval, and the constant e as its end point.</p>
+            </li>
+            <li><a href="arithmetic/12_deriving_the_arctangent_tensors.html">12 &mdash; Deriving the arctangent tensors</a>
+               <p>Euler's fraction with a rescaled tail and the top tensor shared with tan. Birkhoff's bound against the true convergence rate, found and checked.</p>
+            </li>
+            <li><a href="arithmetic/13_deriving_the_pi_matrices.html">13 &mdash; Deriving the pi matrices</a>
+               <p>The Chudnovsky series cut into alternating tails and turned into a product of matrices with non-negative entries: 14 digits per matrix, with a proof that needs only Birkhoff's theorem.</p>
+            </li>
+            <li><a href="arithmetic/14_deriving_the_square_root.html">14 &mdash; Deriving the square root</a>
+               <p>A fixed point: one tensor fed back into itself. The intervals in closed form through a diagonalising coordinate, 2<sup>k</sup> levels from k matrix squarings, and a table comparing all six functions.</p>
             </li>
          </ul>
       </section>

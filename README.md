@@ -45,7 +45,7 @@ repository root, every file in the repository can be fetched from the site.
   Chemistry, each backed by a chapter list in `chemistry/books/` that embeds published Google
   Docs
 - `pdf-files/` — PDFs linked from the Exact Arithmetic, Neural Networks, and Scala Talks pages
-- `arithmetic/` — the eight Python notebooks of the Exact Arithmetic page, executed and exported to self-contained HTML
+- `arithmetic/` — the fourteen Python notebooks of the Exact Arithmetic page, executed and exported to self-contained HTML
   (figures embedded; the equations load MathJax from a CDN, so they need a connection). **Generated** from the `mobius`
   project's notebooks: edit them there and re-export, not here (see "Publishing the Python notebooks")
 - `js/wiseWords.js` — the shared list of quotes that the homepage's rotating tagline cycles
@@ -66,7 +66,7 @@ repository root, every file in the repository can be fetched from the site.
 
 ## Publishing the Python notebooks
 
-The Exact Arithmetic page lists eight notebooks (`arithmetic/NN_name.html`). They are the Jupyter notebooks of the `mobius`
+The Exact Arithmetic page lists fourteen notebooks (`arithmetic/NN_name.html`). They are the Jupyter notebooks of the `mobius`
 project (`~/Documents/Projects/mobius/notebooks`), executed and exported to HTML. **Edit the notebooks in `mobius`,
 never the pages here:** the next export overwrites them.
 
