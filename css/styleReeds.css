@@ -1,9 +1,5 @@
 /* The Old Reedonians section (reeds/). Loaded after stylePages.css. */
 
-#container {
-	max-width: 1000px;
-}
-
 [hidden] {
 	display: none !important;
 }
