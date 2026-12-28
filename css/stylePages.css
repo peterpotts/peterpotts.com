@@ -26,6 +26,16 @@ body {
 
 header {
 	padding-top: 20px;
+	display: flex;
+	align-items: center;
+	gap: 20px;
+}
+
+#portrait {
+	width: 100px;
+	height: auto;
+	border-radius: 8px;
+	flex-shrink: 0;
 }
 
 header hgroup {
