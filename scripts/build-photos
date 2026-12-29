@@ -90,7 +90,7 @@ def build_page(sections: list[dict]) -> str:
       </nav>
       <section id="content" class="photos">
 <h3>Photos</h3>
-<p>{count} photos from trips since 1984. Click a photo to see it larger, then use the arrow keys or swipe.</p>
+<p>{count} photos from trips since 1984. Click a photo to see it larger, then use the arrows, the arrow keys or a swipe to move on.</p>
 <p class="jump-links">{jump_links}</p>
 {body}      </section>
    </div>
