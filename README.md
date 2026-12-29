@@ -52,6 +52,10 @@ repository root, every file in the repository can be fetched from the site.
   through (`js/rotateTagline.js`)
 - `images/` — the icons the pages use (`email_42.png`, `facebook_42.png`, `linkedin.png`) and `portrait.jpg`,
   the home page portrait
+- `photos.html` — the Photos page: a gallery of main trips, with a viewer (`js/photos.js`, `css/stylePhotos.css`).
+  **Generated** by `scripts/build-photos` from `scripts/photos.json` (sections, source files, captions). The web copies
+  in `images/photos/<trip>/NN.jpg` (viewer, up to 1400 px) and `thumbs/NN.jpg` (up to 420 px) are re-encoded from the
+  originals with all EXIF and GPS data removed; keep it that way, since everything committed is public
 - `reeds/` — Old Reedonians of 1984: the school year's WhatsApp group, as a chat page and a photo and video gallery,
   linked from the navigation. `chat.txt` and `media/` are the WhatsApp export; `index.html`, `chat.html`, `gallery.html`
   and `media/thumbs/` are **generated** by `scripts/build-reeds` (see "Updating Old Reedonians")

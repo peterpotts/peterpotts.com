@@ -67,6 +67,7 @@ NAVIGATION = [
     ("Exact Arithmetic", "../arithmetic.html"),
     ("Scala Talks", "../scala.html"),
     ("Chemistry", "../chemistry/index.html"),
+    ("Photos", "../photos.html"),
     ("Old Reedonians", "index.html"),
 ]
 

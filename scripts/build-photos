@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Builds photos.html, the trips gallery, from scripts/photos.json.
+
+Input:
+    scripts/photos.json          the trips, in order, each with a title, a subtitle and its photos (source folder,
+                                 file name, caption)
+    images/photos/<trip>/NN.jpg  the viewer-size photos, and images/photos/<trip>/thumbs/NN.jpg the thumbnails
+                                 (no metadata, neutral names; made from the originals by hand, see the README)
+
+Output (generated: do not edit by hand, change this script, css/stylePhotos.css or js/photos.js instead):
+    photos.html
+
+Run it from the repository root with plain Python 3:  python3 scripts/build-photos
+"""
+
+import html
+import json
+from pathlib import Path
+
+REPOSITORY = Path(__file__).resolve().parent.parent
+
+NAVIGATION = [
+    ("index.html", "Home"),
+    ("atheism.html", "Atheism"),
+    ("neurals.html", "Neural Networks"),
+    ("arithmetic.html", "Exact Arithmetic"),
+    ("scala.html", "Scala Talks"),
+    ("chemistry/index.html", "Chemistry"),
+    ("photos.html", "Photos"),
+    ("reeds/index.html", "Old Reedonians"),
+]
+
+
+def render_section(section: dict) -> str:
+    tiles = []
+    for photo in section["photos"]:
+        folder = f"images/photos/{photo['source']}"
+        caption = html.escape(photo["caption"], quote=True)
+        tiles.append(
+            f'<figure><a class="tile" href="{folder}/{photo["file"]}" data-caption="{caption}">'
+            f'<img src="{folder}/thumbs/{photo["file"]}" alt="{caption}" loading="lazy"></a>'
+            f"<figcaption>{caption}</figcaption></figure>"
+        )
+    subtitle = f'<p class="trip-subtitle">{html.escape(section["subtitle"])}</p>\n' if section["subtitle"] else ""
+    return (
+        f'<h4 id="{section["id"]}">{html.escape(section["title"])}</h4>\n{subtitle}'
+        f'<div class="grid">\n' + "\n".join(tiles) + "\n</div>\n"
+    )
+
+
+def build_page(sections: list[dict]) -> str:
+    navigation = "\n".join(
+        f'            <li><a href="{link}">{label}</a></li>' for link, label in NAVIGATION
+    )
+    jump_links = " &middot; ".join(
+        f'<a href="#{section["id"]}">{html.escape(section["title"])}</a>' for section in sections
+    )
+    count = sum(len(section["photos"]) for section in sections)
+    body = "\n".join(render_section(section) for section in sections)
+    return f"""<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Photos - Peter Potts</title>
+    <meta name="description" content="Photos from trips since 1984">
+    <meta name="author" content="Peter Potts">
+    <meta name="robots" content="noindex">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="stylesheet" href="css/stylePages.css?v=1.2">
+    <link rel="stylesheet" href="css/stylePhotos.css?v=1.0">
+</head>
+
+<body>
+   <div id="container">
+      <header>
+         <img id="portrait" src="images/portrait.jpg" width="100" height="133" alt="Portrait of Peter Potts">
+         <hgroup>
+            <h1>Peter  Potts</h1>
+            <h2>Stand up for what you don't believe in</h2>
+         </hgroup>
+      </header>
+      <nav>
+         <ul>
+{navigation}
+         </ul>
+      </nav>
+      <section id="content" class="photos">
+<h3>Photos</h3>
+<p>{count} photos from trips since 1984. Click a photo to see it larger, then use the arrow keys or swipe.</p>
+<p class="jump-links">{jump_links}</p>
+{body}      </section>
+   </div>
+   <div id="viewer" hidden>
+      <button id="viewer-close" aria-label="Close">&times;</button>
+      <button id="viewer-previous" aria-label="Previous">&#8249;</button>
+      <div id="viewer-stage"></div>
+      <button id="viewer-next" aria-label="Next">&#8250;</button>
+      <p id="viewer-caption"></p>
+   </div>
+   <script src="js/photos.js?v=1.0"></script>
+</body>
+</html>
+"""
+
+
+def main() -> None:
+    sections = json.loads((REPOSITORY / "scripts" / "photos.json").read_text(encoding="utf-8"))
+    for section in sections:
+        for photo in section["photos"]:
+            for relative in (f"images/photos/{photo['source']}/{photo['file']}",
+                             f"images/photos/{photo['source']}/thumbs/{photo['file']}"):
+                if not (REPOSITORY / relative).exists():
+                    raise SystemExit(f"Missing image: {relative}")
+    (REPOSITORY / "photos.html").write_text(build_page(sections), encoding="utf-8")
+    print(f"Wrote photos.html with {sum(len(s['photos']) for s in sections)} photos in {len(sections)} trips")
+
+
+if __name__ == "__main__":
+    main()
