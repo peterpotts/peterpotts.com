@@ -4,6 +4,17 @@ const viewer = document.getElementById('viewer');
 const stage = document.getElementById('viewer-stage');
 const caption = document.getElementById('viewer-caption');
 let current = 0;
+const preloaded = new Map();
+
+// Fetches and decodes a photo ahead of time, so that moving to it shows it at once.
+function preload(index) {
+  const href = tiles[(index + tiles.length) % tiles.length].href;
+  if (preloaded.has(href)) return;
+  const image = new Image();
+  image.src = href;
+  image.decode().catch(() => {});
+  preloaded.set(href, image);
+}
 
 function show(index) {
   current = (index + tiles.length) % tiles.length;
@@ -15,6 +26,9 @@ function show(index) {
   caption.textContent = tile.dataset.caption + ' (' + (current + 1) + ' of ' + tiles.length + ')';
   viewer.hidden = false;
   document.body.classList.add('viewing');
+  preload(current + 1);
+  preload(current - 1);
+  preload(current + 2);
 }
 
 function close() {
